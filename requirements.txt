@@ -1,0 +1,10 @@
+biopython
+pymongo
+fastapi
+uvicorn
+langchain-core
+langchain-openai
+python-dotenv
+motor
+pydantic
+langsmith

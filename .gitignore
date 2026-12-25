@@ -1,0 +1,25 @@
+# 1. 機密資訊與環境變數（絕對不要上傳）
+.env
+.env.*
+*.pem
+*.key
+
+# 2. Python 虛擬環境與快取
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+
+# 3. Node.js 套件（如果專案有前端）
+node_modules/
+
+# 4. 編輯器與作業系統自動產生的檔案
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 5. Log 紀錄與暫存檔
+*.log
+temp/
