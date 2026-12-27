@@ -31,9 +31,9 @@ python app.py
 
 ## 檔案介紹
 
-+ `app.py` 啟動網頁介面的主程式。
-+ `crawl-data.py` 爬取英雄資料。
-+ `create-dataset.py` 根據英雄技能建立資料集。
-+ `data/datasets.json` 從 Riot API 得到的技能翻譯資料。
-+ `data/icon.png` 網頁介面使用的圖示，[來源](https://www.flaticon.com/free-icon/sword_3426325?related_id=3426325)。
+根目錄
+檔案	說明
+app.py	建立 FastAPI 應用程式、註冊 API Router，並啟動後端服務。
+config.py	集中管理系統設定與環境變數，例如 API 金鑰及資料庫連線設定。
+requirements.txt	列出專案所需的 Python 套件及相依版本。
 
