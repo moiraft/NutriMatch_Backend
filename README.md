@@ -1,4 +1,4 @@
-# 遊戲技能翻譯
+# NutriMatch｜保健食品 x LLM x RAG
 
 這是一個 LangChain 練習專案，透過 LLM 結合 Riot API 取得的英雄技能翻譯，以 Few-Shot Prompt 的方式獲得中二的技能翻譯。
 
