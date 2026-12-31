@@ -126,84 +126,75 @@ def calculate_rrf(keyword_results, vector_results, k_constant=60, top_n=5):
     return final_recommendations
 
 # 模糊商品描述
-async def productsByDescription_knowledge(inputs:SearchProductsByDescriptionInput) -> str:
+async def productsByDescription_knowledge(inputs: SearchProductsByDescriptionInput) -> dict:
     try:
         result = {}
-        vector_to_product = False
-        
-        query_product, vector_product = None, None
+        query_product, query_vector = None, None
+        vector_product = []
+        vector_text = ""
+
         embeddings = OpenAIEmbeddings(api_key=config.OPENAI_API_KEY)
         if inputs.search_keywords:
             print("正在搜尋商品資料")
             query_product = await query_product_by_keywords(inputs.search_keywords)
-        
+
         if inputs.user_raw_text:
-            raw_vector = embeddings.embed_query(inputs.user_raw_text)            
+            raw_vector = embeddings.embed_query(inputs.user_raw_text)
             print("正在搜尋商品向量資料")
             query_vector = await vector_query_knowledge_base(raw_vector)
-        
-        vector_ouptput = _get_vector_text(query_vector)
 
+        vector_output = _get_vector_text(query_vector)
 
-        if query_product is not None:
+        keyword_list = []
+        if query_product:
             print(f"query_product_by_keywords 搜尋到的商品，共 {len(query_product)} 筆")
-            keyword_list = []
             for i in query_product:
-                tmp = {}                
                 print(i["_id"])
-                tmp["_id"] = i["_id"]
-                tmp["score"] = i["score"]
-                keyword_list.append(tmp)
-                
-        if vector_ouptput["status"] == "success":
-            vector_text = vector_ouptput["data"]
-            if vector_ouptput["is_recommended"]:
-                vector_to_product = True
-                
-                vector_list = vector_ouptput["product_list"]                
-                all_list = calculate_rrf(keyword_list, vector_list)
-                keyword_ids = {item["_id"] for item in keyword_list}
-                vector_ids = {item["_id"] for item in vector_list}
-                vector_ids_pure = vector_ids - keyword_ids
-                vector_only_contributed_ids = [pid for pid in all_list if pid in vector_ids_pure]
-                
-                
-                to_query = GetProductInput(id_list = vector_only_contributed_ids, user_raw_text = "", hyde_template = "")
-                if vector_to_product:
-                    print("正在將向量資料提及的商品轉成商品資料")
-                    vector_product = await get_product_by_IDorName(to_query)
-                
-        if vector_product is not None:
+                keyword_list.append({"_id": i["_id"], "score": i.get("score", 0)})
+
+        vector_list = []
+        if vector_output["status"] == "success":
+            vector_text = vector_output["data"]
+            if vector_output["is_recommended"]:
+                vector_list = vector_output.get("product_list", [])
+
+        # 使用 RRF 融合排序（即使其中一邊為空串列也能正常運作）
+        all_list = calculate_rrf(keyword_list, vector_list, top_n=5)
+
+        # 找出「關鍵字結果中還沒有、但進入 RRF 前 5 名」的商品 ID，再去資料庫撈完整資料
+        existing_keyword_map = {item["_id"]: item for item in (query_product or [])}
+        missing_ids = [pid for pid in all_list if pid not in existing_keyword_map]
+
+        if missing_ids:
+            print("正在將向量資料提及的商品轉成商品資料")
+            to_query = GetProductInput(id_list=missing_ids, user_raw_text="", hyde_template="")
+            vector_product = await get_product_by_IDorName(to_query) or []
+
+        if vector_product:
             print(f"get_product_by_IDorName 搜尋到的商品，共 {len(vector_product)} 筆")
             for i in vector_product:
                 print(i["_id"])
-        
-        
-        keyword_product = []
-        for k in query_product:
-            if k["_id"] in keyword_ids:
-                keyword_product.append(k)
-                
-        five_product = keyword_product + vector_product
-        if five_product is None:
-            five_product = "Not Found"
+
+        # 合併所有已取得的完整商品資料，並嚴格按照 RRF 的排名順序輸出前 5 筆
+        all_products_map = {**existing_keyword_map, **{item["_id"]: item for item in vector_product}}
+        five_product = [all_products_map[pid] for pid in all_list if pid in all_products_map]
+
+        if not five_product:
+            five_product_display = "Not Found"
             result["product_list"] = None
         else:
             print(f"最終商品，共 {len(five_product)} 筆")
-            product_list = []
-            for i in five_product:
-                print(i["_id"])
-                product_list.append(i["_id"])
-            result["product_list"] = product_list
-            
-        res_text = (            
+            five_product_display = five_product
+            result["product_list"] = [i["_id"] for i in five_product]
+
+        res_text = (
             "#【商品資料庫查詢結果】\n"
             "<product_data>\n"
-            f"{five_product}\n"
+            f"{five_product_display}\n"
             "</product_data>\n"
-            )
+        )
         result["all_text"] = res_text + vector_text
-    
+
         return result
 
     except PyMongoError as e:

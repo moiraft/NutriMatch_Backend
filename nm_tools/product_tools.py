@@ -17,7 +17,6 @@ from pydantic import BaseModel
 
 
 
-
 def with_error_handlers(tool_obj):
     tool_obj.handle_tool_error = _tool_error_handler
     tool_obj.handle_validation_error = _params_validation_handler
