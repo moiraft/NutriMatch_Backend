@@ -132,7 +132,7 @@ async def run_ai(message: str, chat_history: list[dict[str, str]] | None = None)
                 else json.dumps(raw_llm_data, ensure_ascii=False, default=str)
             )
       
-            print(f"[Tool Result -> LLM] 工具: {tool_name} | 內容: {llm_content}")
+            print(f"[Tool Result -> LLM] 工具: {tool_name}")
             messages.append(ToolMessage(content=llm_content, tool_call_id=tool_id))
             
             
